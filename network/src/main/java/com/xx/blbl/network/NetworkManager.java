@@ -30,6 +30,7 @@ import com.xx.blbl.model.user.UserDetailInfoModel;
 import com.xx.blbl.model.user.UserInfoModel;
 import com.xx.blbl.model.user.UserSpaceInfo;
 import com.xx.blbl.model.user.UserStatModel;
+import com.xx.blbl.model.video.CommentPage;
 import com.xx.blbl.model.video.VideoModel;
 import com.xx.blbl.model.video.VideoPvModel;
 import com.xx.blbl.model.video.detail.VideoDetailModel;
@@ -882,6 +883,17 @@ public final class NetworkManager {
                 .getVideoCommentWbi(
                         this.wbiGenerator.generatorWbi(map, this.wbiImageKey, this.wbiSubKey))
                 .enqueue(new ResponseCallback<>(callback));
+    }
+
+    /** A zero root requests the main discussion. The caller owns cancellation. */
+    public Call<BaseResponse<CommentPage>> loadComments(
+            long aid, long root, int page, int size,
+            NetResultCallback<BaseResponse<CommentPage>> callback) {
+        Call<BaseResponse<CommentPage>> call = root == 0
+                ? netService.videoComments(aid, page, size)
+                : netService.commentReplies(aid, root, page, size);
+        call.enqueue(new ResponseCallback<>(callback));
+        return call;
     }
 
     public final void getVideoDetail(

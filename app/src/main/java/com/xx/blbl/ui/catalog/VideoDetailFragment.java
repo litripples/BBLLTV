@@ -17,6 +17,8 @@ import com.xx.blbl.network.response.BaseResponse;
 import com.xx.blbl.platform.VideoIdConverter;
 import com.xx.blbl.ui.adapter.ItemFocusCallback;
 import com.xx.blbl.ui.adapter.ScreenContentAdapter;
+import com.xx.blbl.ui.comments.CommentFeed;
+import com.xx.blbl.ui.comments.CommentListFragment;
 import com.xx.blbl.ui.screen.BaseScreenFragment;
 import com.xx.blbl.ui.screen.ScreenResult;
 
@@ -36,6 +38,8 @@ public final class VideoDetailFragment extends BaseScreenFragment {
     public final Lazy<NetworkManager> f9525G0 = LazyKt.lazy(AppController::network);
     public String J0 = "";
     public String M0 = "";
+    private CommentFeed comments;
+    private View returnToComments;
 
     @Override
     public final void screenStarted() {
@@ -65,7 +69,8 @@ public final class VideoDetailFragment extends BaseScreenFragment {
         RecyclerView recyclerView = (RecyclerView) view.findViewById(R.id.recyclerView);
         this.f9527I0 = recyclerView;
         if (recyclerView != null) {
-            view.getContext();
+            recyclerView.setClipToPadding(false);
+            recyclerView.setPadding(0, 0, 0, resources().getDimensionPixelSize(R.dimen.px50));
             recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         }
         ScreenContentAdapter jVar = new ScreenContentAdapter(3);
@@ -104,8 +109,18 @@ public final class VideoDetailFragment extends BaseScreenFragment {
                                                 && f9530N0 != null)
                                             f9530N0.setOwner(detail.getView().getOwner());
                                         f9526H0.f10357c = f9530N0;
-                                        f9526H0.f10356b = detail;
-                                        f9526H0.notifyDataSetChanged();
+                                        long aid = detail.getView() != null && detail.getView().getAid() > 0
+                                                ? detail.getView().getAid() : f9528K0;
+                                        if (aid > 0) {
+                                            String title = detail.getView() == null
+                                                    ? M0 : detail.getView().getTitle();
+                                            comments = new CommentFeed(this, aid, source -> {
+                                                returnToComments = source;
+                                                requireHostActivity().showScreen(
+                                                        CommentListFragment.create(aid, title), "videoComments");
+                                            });
+                                        }
+                                        f9526H0.setVideoDetail(detail, comments);
                                         showContent();
                                     }
                                     setLoading(false);
@@ -128,8 +143,9 @@ public final class VideoDetailFragment extends BaseScreenFragment {
             f9530N0.setProgress(Long.parseLong(values[3]));
             if (f9526H0 != null) {
                 f9526H0.f10357c = f9530N0;
-                f9526H0.notifyItemChanged(0);
-                f9526H0.notifyItemChanged(1);
+                if (f9526H0.getItemCount() > 0) f9526H0.notifyItemChanged(0);
+                if (f9526H0.getItemCount() > 1 && f9526H0.getItemViewType(1) == 1)
+                    f9526H0.notifyItemChanged(1);
             }
         } catch (NumberFormatException ignored) {
         }
@@ -194,7 +210,21 @@ public final class VideoDetailFragment extends BaseScreenFragment {
     }
 
     @Override
+    public void screenHiddenChanged(boolean hidden) {
+        if (!hidden && returnToComments != null) {
+            View target = returnToComments;
+            returnToComments = null;
+            target.post(() -> {
+                if (target.isShown()) target.requestFocus();
+            });
+        }
+    }
+
+    @Override
     public void releaseScreenView() {
+        returnToComments = null;
+        if (comments != null) comments.close();
+        comments = null;
         if (f9527I0 != null) f9527I0.setAdapter(null);
         f9527I0 = null;
         f9526H0 = null;

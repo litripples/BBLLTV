@@ -141,7 +141,7 @@ public final class RecoveredNetworkContractTest {
             equal(true, request.url().isHttps());
             methods++;
         }
-        equal(69, methods);
+        equal(71, methods);
         Request relation = service.checkUserRelation("42").request();
         equal("GET", relation.method());
         equal("https://api.bilibili.com/x/relation?fid=42", relation.url().toString());

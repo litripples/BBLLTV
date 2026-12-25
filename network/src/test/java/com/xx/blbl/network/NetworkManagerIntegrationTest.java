@@ -1,5 +1,8 @@
 package com.xx.blbl.network;
 
+import com.xx.blbl.model.video.CommentList;
+import com.xx.blbl.model.video.CommentPage;
+import com.xx.blbl.model.video.VideoComment;
 import com.xx.blbl.model.video.VideoModel;
 import com.xx.blbl.network.response.Base2Response;
 import com.xx.blbl.network.response.BaseResponse;
@@ -208,6 +211,70 @@ public final class NetworkManagerIntegrationTest {
             equal(true, server.request.contains("Referer: https://www.bilibili.com\r\n"));
             equal(true, server.request.contains("User-Agent: BBLL-source-integration/2\r\n"));
         }
+    }
+
+    static void videoDiscussion() throws Exception {
+        String first = "{\"rpid\":81,\"like\":42,\"rcount\":2,\"member\":{\"uname\":\"示例\"},"
+                + "\"content\":{\"message\":\"正文[星]\",\"pictures\":[null,"
+                + "{\"img_src\":\"//i0.hdslb.com/bfs/example.png\"},"
+                + "{\"img_src\":\"http://i1.hdslb.com/bfs/another.jpg\"}],"
+                + "\"emote\":{\"[星]\":{\"url\":\"//i0.hdslb.com/bfs/star.png\"}}},"
+                + "\"replies\":[{\"rpid\":99}]}";
+        StringBuilder rows = new StringBuilder(first);
+        for (int i = 1; i < 13; i++) rows.append(",{\"rpid\":").append(i).append("}");
+        String json = "{\"code\":0,\"data\":{\"page\":{\"num\":1,\"size\":20,\"count\":25},"
+                + "\"upper\":{\"top\":" + first + "},\"replies\":[" + rows + "]}}";
+        CommentPage result;
+        try (Server server = new Server(json.getBytes(StandardCharsets.UTF_8), null)) {
+            NetworkManager manager = new NetworkManager(new Environment(server.url()));
+            CompletableFuture<BaseResponse<CommentPage>> done = new CompletableFuture<>();
+            manager.loadComments(42, 0, 1, 20, complete(done));
+            result = done.get(8, TimeUnit.SECONDS).getData();
+            equal(true, server.request.startsWith(
+                    "GET /x/v2/reply?type=1&sort=2&oid=42&pn=1&ps=20 HTTP/1.1"));
+        }
+        CommentList preview = new CommentList(true, null);
+        preview.append(result);
+        equal(10, preview.size());
+        equal(false, preview.hasMore());
+        VideoComment pinned = preview.get(0);
+        equal(true, preview.isPinned(pinned));
+        equal(1L, preview.get(1).rpid);
+        equal("示例", pinned.member.uname);
+        equal(2, pinned.replyCount());
+        equal("正文[星]", pinned.content.message);
+        equal("//i0.hdslb.com/bfs/star.png", pinned.content.emote.get("[星]").url);
+        equal(Arrays.asList("https://i0.hdslb.com/bfs/example.png",
+                "https://i1.hdslb.com/bfs/another.jpg"), pinned.pictures());
+        equal(null, VideoComment.imageUrl("file:///sample.png"));
+        equal(null, VideoComment.imageUrl("https://i0.hdslb.com.example.invalid/sample.png"));
+        CommentList list = new CommentList(false, null);
+        list.append(result);
+        equal(13, list.size());
+        equal(true, list.hasMore());
+        equal(2, list.nextPage());
+        CommentPage restricted = new CommentPage();
+        restricted.page = new CommentPage.Page();
+        list.append(restricted);
+        equal(false, list.hasMore());
+        equal(true, list.limited());
+        CommentList thread = new CommentList(false, pinned);
+        thread.useEmbeddedReplies();
+        equal(2, thread.size());
+        String replies = "{\"code\":0,\"data\":{\"page\":{\"num\":1,\"size\":20,\"count\":2},"
+                + "\"replies\":[{\"rpid\":99},null,{\"rpid\":100,\"content\":{"
+                + "\"pictures\":[{\"img_src\":\"//i0.hdslb.com/bfs/reply.jpg\"}]}}]}}";
+        try (Server server = new Server(replies.getBytes(StandardCharsets.UTF_8), null)) {
+            NetworkManager manager = new NetworkManager(new Environment(server.url()));
+            CompletableFuture<BaseResponse<CommentPage>> done = new CompletableFuture<>();
+            manager.loadComments(42, pinned.rpid, 1, 20, complete(done));
+            thread.append(done.get(8, TimeUnit.SECONDS).getData());
+            equal(true, server.request.startsWith(
+                    "GET /x/v2/reply/reply?type=1&oid=42&root=81&pn=1&ps=20 HTTP/1.1"));
+        }
+        equal(3, thread.size());
+        equal(1, thread.get(2).pictures().size());
+        equal(false, thread.hasMore());
     }
 
     static void rankingRequest() throws Exception {
@@ -551,6 +618,7 @@ public final class NetworkManagerIntegrationTest {
 
     public static void main(String[] args) throws Exception {
         try {
+            videoDiscussion();
             accountActions();
             liveAreaRequest();
             businessResponseBoundary();
@@ -564,7 +632,7 @@ public final class NetworkManagerIntegrationTest {
             System.out.println(
                     "NETWORK_MANAGER_INTEGRATION_OK assertions="
                             + assertions
-                            + " external_requests=0 loopback_requests=19 apk_inputs=0"
+                            + " external_requests=0 loopback_requests=21 apk_inputs=0"
                             + " header_jars=0");
             // OkHttp's shared dispatcher threads are non-daemon on the host JVM.
             System.exit(0);

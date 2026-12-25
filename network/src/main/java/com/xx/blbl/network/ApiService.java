@@ -25,6 +25,7 @@ import com.xx.blbl.model.user.UserDetailInfoModel;
 import com.xx.blbl.model.user.UserInfoModel;
 import com.xx.blbl.model.user.UserSpaceInfo;
 import com.xx.blbl.model.user.UserStatModel;
+import com.xx.blbl.model.video.CommentPage;
 import com.xx.blbl.model.video.VideoModel;
 import com.xx.blbl.model.video.VideoPvModel;
 import com.xx.blbl.model.video.detail.VideoDetailModel;
@@ -275,6 +276,15 @@ public interface ApiService {
 
     @GET("x/v2/dm/web/seg.so")
     Call<Dm.DmSegMobileReply> getVideoCommentWbi(@QueryMap Map<String, String> map);
+
+    @GET("x/v2/reply?type=1&sort=2")
+    Call<BaseResponse<CommentPage>> videoComments(
+            @Query("oid") long aid, @Query("pn") int page, @Query("ps") int size);
+
+    @GET("x/v2/reply/reply?type=1")
+    Call<BaseResponse<CommentPage>> commentReplies(
+            @Query("oid") long aid, @Query("root") long root,
+            @Query("pn") int page, @Query("ps") int size);
 
     @GET("x/web-interface/view/detail")
     Call<BaseResponse<VideoDetailModel>> getVideoDetail(

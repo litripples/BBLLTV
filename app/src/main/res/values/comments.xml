@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comments_title">视频评论</string>
+    <string name="comments_title_with_video">视频评论　·　%1$s</string>
+    <string name="comments_lane">热门评论</string>
+    <string name="comments_more">查看更多　›</string>
+    <string name="comments_next">加载更多</string>
+    <string name="comments_loading">加载中…</string>
+    <string name="comments_empty">暂无评论</string>
+    <string name="comments_no_replies">暂无回复</string>
+    <string name="comments_unavailable">评论区暂不可用</string>
+    <string name="comments_retry">加载失败，按确定重试</string>
+    <string name="comments_end">已显示全部可见评论</string>
+    <string name="comments_replies_end">已显示全部可见回复</string>
+    <string name="comments_limited">当前仅能查看部分内容，可登录后重试</string>
+    <string name="comments_thread">评论详情</string>
+    <string name="comments_author_fallback">用户</string>
+    <string name="comments_pinned">置顶</string>
+    <string name="comments_likes">%1$s 赞</string>
+    <string name="comments_replies">%1$s 回复</string>
+    <string name="comments_removed">该内容暂不可见</string>
+    <string name="comments_pictures">%1$d 张图片</string>
+    <string name="comments_view_pictures">确定查看图片</string>
+    <string name="comments_gallery">%1$d / %2$d　　左右切换　·　返回关闭</string>
+    <string name="comments_single_image">返回关闭</string>
+    <string name="comments_close">关闭</string>
+    <style name="CommentDrawerAnimation">
+        <item name="android:windowEnterAnimation">@anim/comments_in</item>
+        <item name="android:windowExitAnimation">@anim/comments_out</item>
+    </style>
+</resources>

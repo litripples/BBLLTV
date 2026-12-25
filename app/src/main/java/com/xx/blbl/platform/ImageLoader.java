@@ -56,6 +56,10 @@ public final class ImageLoader {
         return new GlideUrl(url, headers);
     }
 
+    public static GlideUrl commentRequest(String url) {
+        return request(url, false);
+    }
+
     public static GlideUrl avatarRequest(String url, boolean small) {
         Intrinsics.checkNotNullParameter(url, "url");
         return request(

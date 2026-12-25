@@ -54,6 +54,7 @@ import com.xx.blbl.platform.UiSupport;
 import com.xx.blbl.recovery.ItemRouterT;
 import com.xx.blbl.state.AppState;
 import com.xx.blbl.ui.MainActivity;
+import com.xx.blbl.ui.comments.CommentFeed;
 import com.xx.blbl.ui.holder.LabelActionViewHolder;
 import com.xx.blbl.ui.holder.RelatedVideoLaneViewHolder;
 import com.xx.blbl.ui.holder.SearchResultsViewHolder;
@@ -86,6 +87,27 @@ public final class ScreenContentAdapter extends Adapter {
     public Object f10357c;
     public Object d;
     public Object e;
+    private static final int VIDEO_COMMENTS = 4;
+    private final List<Integer> videoRows = new ArrayList<>(5);
+    private CommentFeed comments;
+
+    /** Keep the detail row count and view types in sync for optional pages and seasons. */
+    public void setVideoDetail(VideoDetailModel detail, CommentFeed comments) {
+        this.f10356b = detail;
+        this.comments = comments;
+        videoRows.clear();
+        VideoModel video = detail.getView();
+        if (video != null) {
+            videoRows.add(0);
+            if (video.getPages() != null && !video.getPages().isEmpty()) videoRows.add(1);
+            UgcSeriesModel season = video.getUgc_season();
+            if (season != null && season.getSections() != null && !season.getSections().isEmpty())
+                videoRows.add(2);
+        }
+        if (comments != null) videoRows.add(VIDEO_COMMENTS);
+        if (detail.getRelated() != null && !detail.getRelated().isEmpty()) videoRows.add(3);
+        notifyDataSetChanged();
+    }
 
     public ScreenContentAdapter(int i4) {
         this.f10355a = i4;
@@ -215,51 +237,7 @@ public final class ScreenContentAdapter extends Adapter {
                 List<SeriesModel> seasons = episodesDetailModel.getSeasons();
                 return (seasons == null || seasons.isEmpty()) ? i4 : i4 + 1;
             case 3:
-                VideoDetailModel videoDetailModel = (VideoDetailModel) this.f10356b;
-                if (videoDetailModel == null) {
-                    return 0;
-                }
-                int i7 = videoDetailModel.getView() != null ? 1 : 0;
-                if (videoDetailModel.getView() != null) {
-                    VideoModel view = videoDetailModel.getView();
-                    Intrinsics.checkNotNull(view);
-                    if (view.getPages() != null) {
-                        VideoModel view2 = videoDetailModel.getView();
-                        Intrinsics.checkNotNull(view2);
-                        ArrayList<VideoPvModel> pages = view2.getPages();
-                        Intrinsics.checkNotNull(pages);
-                        if (!pages.isEmpty()) {
-                            i7++;
-                        }
-                    }
-                }
-                if (videoDetailModel.getView() != null) {
-                    VideoModel view3 = videoDetailModel.getView();
-                    Intrinsics.checkNotNull(view3);
-                    if (view3.getUgc_season() != null) {
-                        VideoModel view4 = videoDetailModel.getView();
-                        Intrinsics.checkNotNull(view4);
-                        UgcSeriesModel ugc_season = view4.getUgc_season();
-                        Intrinsics.checkNotNull(ugc_season);
-                        if (ugc_season.getSections() != null) {
-                            VideoModel view5 = videoDetailModel.getView();
-                            Intrinsics.checkNotNull(view5);
-                            UgcSeriesModel ugc_season2 = view5.getUgc_season();
-                            Intrinsics.checkNotNull(ugc_season2);
-                            List<UgcSectionModel> sections = ugc_season2.getSections();
-                            Intrinsics.checkNotNull(sections);
-                            if (!sections.isEmpty()) {
-                                i7++;
-                            }
-                        }
-                    }
-                }
-                if (videoDetailModel.getRelated() == null) {
-                    return i7;
-                }
-                List<VideoModel> related = videoDetailModel.getRelated();
-                Intrinsics.checkNotNull(related);
-                return !related.isEmpty() ? i7 + 1 : i7;
+                return videoRows.size();
             default:
                 return ((ArrayList) this.f10356b).size();
         }
@@ -300,66 +278,7 @@ public final class ScreenContentAdapter extends Adapter {
                 }
                 return 3;
             case 3:
-                VideoDetailModel videoDetailModel = (VideoDetailModel) this.f10356b;
-                int i10 = -1;
-                if (videoDetailModel == null) {
-                    return -1;
-                }
-                int i11 = 1;
-                int i12 = 0;
-                if (i4 == 0 && videoDetailModel.getView() != null) {
-                    i10 = 0;
-                    i12 = 1;
-                }
-                if (i4 <= i12 || videoDetailModel.getView() == null) {
-                    i11 = i10;
-                } else {
-                    VideoModel view = videoDetailModel.getView();
-                    Intrinsics.checkNotNull(view);
-                    if (view.getPages() != null) {
-                        VideoModel view2 = videoDetailModel.getView();
-                        Intrinsics.checkNotNull(view2);
-                        ArrayList<VideoPvModel> pages = view2.getPages();
-                        Intrinsics.checkNotNull(pages);
-                        if (pages.isEmpty()) {
-                            i11 = i10;
-                        } else {
-                            i12++;
-                        }
-                    } else {
-                        i11 = i10;
-                    }
-                }
-                if (i4 > i12 && videoDetailModel.getView() != null) {
-                    VideoModel view3 = videoDetailModel.getView();
-                    Intrinsics.checkNotNull(view3);
-                    if (view3.getUgc_season() != null) {
-                        VideoModel view4 = videoDetailModel.getView();
-                        Intrinsics.checkNotNull(view4);
-                        UgcSeriesModel ugc_season = view4.getUgc_season();
-                        Intrinsics.checkNotNull(ugc_season);
-                        if (ugc_season.getSections() != null) {
-                            VideoModel view5 = videoDetailModel.getView();
-                            Intrinsics.checkNotNull(view5);
-                            UgcSeriesModel ugc_season2 = view5.getUgc_season();
-                            Intrinsics.checkNotNull(ugc_season2);
-                            List<UgcSectionModel> sections = ugc_season2.getSections();
-                            Intrinsics.checkNotNull(sections);
-                            if (!sections.isEmpty()) {
-                                i12++;
-                                i11 = 2;
-                            }
-                        }
-                    }
-                }
-                if (i4 > i12 && videoDetailModel.getRelated() != null) {
-                    List<VideoModel> related = videoDetailModel.getRelated();
-                    Intrinsics.checkNotNull(related);
-                    if (!related.isEmpty()) {
-                        return 3;
-                    }
-                }
-                return i11;
+                return videoRows.get(i4);
             default:
                 return super.getItemViewType(i4);
         }
@@ -698,6 +617,10 @@ public final class ScreenContentAdapter extends Adapter {
                 break;
             case 3:
                 Intrinsics.checkNotNullParameter(holder, "holder");
+                if (holder instanceof CommentFeed.Lane) {
+                    ((CommentFeed.Lane) holder).bind(comments);
+                    break;
+                }
                 if ((holder instanceof VideoHeaderViewHolder)
                         && (videoDetailModel4 = (VideoDetailModel) this.f10356b) != null) {
                     VideoHeaderViewHolder jVar2 = (VideoHeaderViewHolder) holder;
@@ -1015,6 +938,7 @@ public final class ScreenContentAdapter extends Adapter {
                 return new SeriesSectionViewHolder(viewInflate5);
             case 3:
                 Intrinsics.checkNotNullParameter(parent, "parent");
+                if (i4 == VIDEO_COMMENTS) return new CommentFeed.Lane(parent);
                 if (i4 == 0) {
                     View viewInflate6 =
                             LayoutInflater.from(parent.getContext())
