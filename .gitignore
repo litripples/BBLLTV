@@ -7,8 +7,22 @@ resource-build/
 # Local APKs, device screenshots and validation reports may contain account data.
 /dist/
 local.properties
+signing.properties
 keys/*
 !keys/README.txt
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pkcs12
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.apk
+*.apk.idsig
+*.aab
 *.log
 .DS_Store
 __pycache__/

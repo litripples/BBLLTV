@@ -125,7 +125,7 @@ BBLLTV 使用当前账号可获得的播放权限，不额外解锁会员、付�
 python3 tools/run_gradle.py :app:assembleDebug
 ```
 
-输出：`app/build/outputs/apk/debug/app-debug.apk`。
+调试包输出到 `app/build/outputs/apk/debug/`。文件名自动读取应用的 `versionName`，格式为 `BBLLTV_<版本号>.apk`。
 
 脚本使用本机可用的 Gradle 9.5.0，或项目附带的 Gradle Wrapper。首次构建需要联网下载依赖，来源包括 Google Maven、Maven Central 和受限定的 JitPack 仓库。
 
@@ -135,9 +135,9 @@ python3 tools/run_gradle.py :app:assembleDebug
 python3 tools/run_gradle.py :app:assembleBenchmark
 ```
 
-输出：`app/build/outputs/apk/benchmark/app-benchmark.apk`。该构建关闭调试，使用本机调试签名；若存在此前的本地验证密钥则沿用。它不等同于正式发布签名。
+非调试包输出到 `app/build/outputs/apk/benchmark/`，使用相同的命名规则和本机签名。各构建类型分目录保存，同一类型和版本再次构建时会替换原文件。
 
-默认包名为 `com.damon.bblab.standalone`。仓库不包含签名私钥，首次构建会使用本机自动生成的调试密钥；已有本地验证密钥时可继续沿用，密钥不会被提交。正式分发需要自行配置并妥善保管发布密钥。构建参数、验证包覆盖安装、源码结构和测试命令见[开发文档](docs/DEVELOPMENT.md)。
+默认包名为 `com.damon.bblab.standalone`。仓库不包含签名私钥。覆盖安装需要保留相同包名和签名，且 `versionCode` 不能降低。请妥善保管本机密钥。固定本地签名、构建参数和测试命令见[开发文档](docs/DEVELOPMENT.md)。
 
 ## 反馈问题
 

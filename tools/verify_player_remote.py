@@ -4,7 +4,7 @@ The default uses generated H.264. Optional media, ranking and extended suites us
 Bilibili APIs and the existing login; normal playback can update viewing history.
 Requires the Android SDK and JDK 21; local generated-media tests also need ffmpeg.
 """
-import argparse,os,pathlib,re,shutil,subprocess,tempfile,zipfile,hashlib
+import argparse,os,pathlib,re,shutil,subprocess,tempfile,zipfile,hashlib,json
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 PACKAGE='com.damon.bblab'
 PROBE=PACKAGE+'.playbacktest'
@@ -13,7 +13,7 @@ INSTALLER='com.android.packageinstaller'
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device',default='emulator-5566')
-    parser.add_argument('--apk',type=pathlib.Path,default=ROOT/'app/build/outputs/apk/debug/app-debug.apk')
+    parser.add_argument('--apk',type=pathlib.Path,help='Defaults to the current debug APK from Gradle output metadata')
     parser.add_argument('--pgc-diagnostic',action='store_true',help='Compare the official PGC request versions without exporting cookies or stream URLs')
     parser.add_argument('--case',choices=['subtitles','multipart','s16-multipart-collection','series','interactive','dialogs','highProfiles','continuation','specialProfiles','lifecycle'])
     parser.add_argument('--extended',action='store_true',help='Test actual subtitles, multi-part continuation, interactive branches and dialogs')
@@ -30,6 +30,12 @@ def main():
     parser.add_argument('--reuse-installed',action='store_true',help='Skip target installation only after its installed APK SHA-256 matches --apk exactly; still installs the probe')
     args=parser.parse_args()
     if args.observe_navigation and not args.home_navigation:parser.error("--observe-navigation requires --home-navigation")
+    if args.apk is None:
+        folder=ROOT/'app/build/outputs/apk/debug'
+        metadata=folder/'output-metadata.json'
+        if not metadata.is_file():parser.error('Build :app:assembleDebug first or supply --apk')
+        output,=json.loads(metadata.read_text(encoding='utf-8'))['elements']
+        args.apk=folder/output['outputFile']
     print("APK_SHA256", hashlib.sha256(args.apk.read_bytes()).hexdigest(), flush=True)
     sdk=pathlib.Path(os.environ.get('ANDROID_HOME',str(pathlib.Path.home()/'Library/Android/sdk')))
     jdk=pathlib.Path(os.environ.get('JAVA_HOME','/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home'))

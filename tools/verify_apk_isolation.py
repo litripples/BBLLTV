@@ -71,7 +71,12 @@ def main():
       'legacy_paths_physically_absent_during_build':[str(src)for src,_ in moved],'legacy_paths_restored':all(src.exists()and not dst.exists()for src,dst in moved),'commands':commands,
       'functional_validation':'Device regression is recorded separately; this build harness does not interact with devices.'}
     if passed:
-        apk=project/f'app/build/outputs/apk/{args.variant}/app-{args.variant}.apk';target=out/f'bbll-independent-{args.variant}.apk';shutil.copy2(apk,target)
+        folder=project/'app/build/outputs/apk'/args.variant
+        output,=json.loads((folder/'output-metadata.json').read_text(encoding='utf-8'))['elements']
+        apk=folder/output['outputFile']
+        target=out/args.variant/apk.name
+        target.parent.mkdir(exist_ok=True)
+        shutil.copy2(apk,target)
         report.update(apk=str(target),apk_sha256=digest(target),apk_bytes=target.stat().st_size)
         for name in ['standalone-build-inputs.json','standalone-apk-audit.json']:
             shutil.copy2(project/'app/build'/name,out/name)

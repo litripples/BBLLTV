@@ -18,16 +18,22 @@
 python3 tools/run_gradle.py :app:assembleDebug
 ```
 
-脚本优先使用本机 Gradle 9.5.0，否则使用项目携带的标准 Gradle Wrapper。Wrapper 分发包配置了官方 SHA256。首次构建需要网络下载公开依赖。产物为 `app/build/outputs/apk/debug/app-debug.apk`，默认包名 `com.damon.bblab.standalone`。
+脚本使用 Gradle 9.5.0，Windows 上使用项目自带的 Gradle Wrapper。首次构建需要网络下载公开依赖。默认包名为 `com.damon.bblab.standalone`。各构建类型的 APK 保存在 `app/build/outputs/apk/<构建类型>/BBLLTV_<versionName>.apk`。脚本可从同目录的 `output-metadata.json` 读取实际文件名。
 
-默认构建不需要仓库提供签名私钥，AGP 会使用本机自动生成的调试密钥。为覆盖此前安装的“BBLL Java恢复验证”，需由安装者在本地保留原有的 `keys/reconstruction-debug.keystore`，保持同一验证签名并运行：
+### 本地签名与覆盖安装
+
+保留首次安装时的密钥、包名和不低于已安装版本的 `versionCode`。本地验证密钥放在 `keys/reconstruction-debug.keystore`，格式约定见 `keys/README.txt`。在项目根目录新建仅供本机使用的 `signing.properties`，设置 `certificateSha256` 为已安装版本签名证书的 SHA-256（小写十六进制，不含冒号）。可用 Android SDK 的 `apksigner verify --print-certs` 检查原 APK。
+
+存在该配置时，构建会校验证书，缺少密钥或证书不符会停止。此时 debug、benchmark 和 release 共用本地验证签名，仅供本机安装测试。密钥和校验文件均由 Git 忽略，换机时需自行安全迁移。请勿公开这两个文件。正式发布应使用专用的发布密钥。
+
+如需覆盖此前安装的“BBLL Java恢复验证”，请保留原有的 `keys/reconstruction-debug.keystore`，保持同一验证签名并运行以下命令。
 
 ```sh
 python3 tools/run_gradle.py :app:exportStandaloneBuildAudit -PvalidationApplicationId=com.damon.bblab -PvalidationVersionCode=144
 python3 tools/audit_standalone_apk.py
 ```
 
-`keys/reconstruction-debug.keystore` 不随源码公开，也不会进入源码归档。缺少它时，新构建使用本机调试签名，不能直接覆盖不同签名的既有安装；请勿为覆盖安装而随意卸载并丢失数据。正式分发应配置由维护者保管的发布签名。更新源尚未配置；设置页会明确显示这一状态。
+全新检出且未配置本地签名时，debug 和 benchmark 使用本机调试签名，release 默认未签名。不同签名无法直接覆盖安装，请勿为覆盖安装而随意卸载并丢失数据。更新源尚未配置，设置页会明确显示这一状态。
 
 ## 验证边界
 
@@ -96,7 +102,7 @@ python3 tools/verify_player_remote.py --device emulator-5566 --home-ux
 
 ```sh
 python3 tools/run_gradle.py :app:assembleBenchmark -PvalidationApplicationId=com.damon.bblab -PvalidationVersionCode=144
-python3 tools/profile_tv_performance.py --device 电视地址:5555 --apk app/build/outputs/apk/benchmark/app-benchmark.apk --out app/build/performance
+python3 tools/profile_tv_performance.py --device 电视地址:5555 --apk app/build/outputs/apk/benchmark/BBLLTV_0.2.146.apk --out app/build/performance
 python3 tools/verify_settings_tv.py --device 电视地址:5555
 python3 tools/verify_apk_isolation.py --version-code 144 --variant benchmark
 ```

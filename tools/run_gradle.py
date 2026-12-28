@@ -11,8 +11,9 @@ DEFAULT_JAVA = pathlib.Path('/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Co
 
 def main():
     candidates = sorted((pathlib.Path.home() / '.gradle/wrapper/dists/gradle-9.5.0-bin').glob('*/gradle-9.5.0/bin/gradle'))
-    launcher = str(candidates[0]) if candidates else str(ROOT / 'gradlew')
+    launcher = str(ROOT / 'gradlew.bat') if os.name == 'nt' else str(candidates[0] if candidates else ROOT / 'gradlew')
     environment = os.environ.copy()
+    environment['BBLLTV_PYTHON'] = sys.executable
     if not environment.get('JAVA_HOME') and DEFAULT_JAVA.exists():
         environment['JAVA_HOME'] = str(DEFAULT_JAVA)
     if not environment.get('ANDROID_HOME'):

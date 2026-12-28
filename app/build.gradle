@@ -5,6 +5,9 @@ def standaloneVersionCode = providers.gradleProperty('validationVersionCode').ma
 // Keep an existing local validation installation upgradeable without publishing its key.
 // A fresh checkout uses AGP's automatically generated per-machine debug keystore.
 def localValidationKeystore = rootProject.file('keys/reconstruction-debug.keystore')
+def signingPin = rootProject.file('signing.properties')
+def pythonCommand = providers.environmentVariable('BBLLTV_PYTHON')
+        .getOrElse(File.separator == '\\' ? 'python' : 'python3')
 if (standaloneApplicationId == 'com.damon.bblab' && standaloneVersionCode < 128) {
     throw new GradleException('Validation package upgrades require -PvalidationVersionCode=128 or higher')
 }
@@ -34,7 +37,28 @@ android {
             }
         }
     }
+    // A pinned installation must never silently fall back to a new debug identity.
+    if (signingPin.isFile()) {
+        if (!localValidationKeystore.isFile()) {
+            throw new GradleException('Pinned signing key missing. Restore the original local keystore.')
+        }
+        def pin = new Properties()
+        signingPin.withInputStream { pin.load(it) }
+        def config = signingConfigs.debug
+        def store = java.security.KeyStore.getInstance(config.storeFile, config.storePassword.toCharArray())
+        def certificate = store.getCertificate(config.keyAlias)
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        if (!store.isKeyEntry(config.keyAlias) || certificate == null ||
+                digest.digest(certificate.encoded).encodeHex().toString() != pin.getProperty('certificateSha256')) {
+            throw new GradleException('Signing certificate mismatch. Restore the original local signing files.')
+        }
+    }
     buildTypes {
+        if (signingPin.isFile()) {
+            release {
+                signingConfig signingConfigs.debug
+            }
+        }
         benchmark {
             initWith release
             debuggable false
@@ -48,6 +72,14 @@ android {
     }
     sourceSets {
         main { res.setSrcDirs([layout.buildDirectory.dir('generated/standalone-res')]) }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set(output.versionName.map { name -> "BBLLTV_${name}.apk".toString() })
+        }
     }
 }
 
@@ -67,7 +99,7 @@ def prepareStandaloneResources = tasks.register('prepareStandaloneResources', Ex
         def listFile = layout.buildDirectory.file('upstream-resource-aars.json').get().asFile
         listFile.parentFile.mkdirs()
         listFile.text = groovy.json.JsonOutput.toJson(aarFiles)
-        commandLine 'python3', rootProject.file('tools/project_resource_overlay.py'), listFile,
+        commandLine pythonCommand, rootProject.file('tools/project_resource_overlay.py'), listFile,
                 layout.buildDirectory.dir('generated/standalone-res').get().asFile
     }
 }
@@ -76,7 +108,7 @@ def prepareStandaloneStableIds = tasks.register('prepareStandaloneStableIds', Ex
     inputs.file('src/main/res/values/public.xml')
     inputs.property('applicationId', standaloneApplicationId)
     outputs.file(layout.buildDirectory.file('generated/standalone-stable-ids.txt'))
-    commandLine 'python3', rootProject.file('tools/write_stable_resource_ids.py'), standaloneApplicationId,
+    commandLine pythonCommand, rootProject.file('tools/write_stable_resource_ids.py'), standaloneApplicationId,
             layout.buildDirectory.file('generated/standalone-stable-ids.txt').get().asFile
 }
 tasks.named('preBuild').configure { dependsOn prepareStandaloneStableIds }
