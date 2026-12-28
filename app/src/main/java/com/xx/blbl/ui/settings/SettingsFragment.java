@@ -156,7 +156,8 @@ public final class SettingsFragment extends BaseScreenFragment implements View.O
                         settingModel4,
                         settingModel5,
                         settingModel6,
-                        new SettingModel(strN8, "开"));
+                        new SettingModel(strN8, "开"),
+                        new SettingModel(stringResource(R.string.keep_home_content), "关"));
         String strN9 = stringResource(R.string.default_video_quality);
         kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(strN9, "getString(...)");
         SettingModel settingModel7 = new SettingModel(strN9, "1080P");

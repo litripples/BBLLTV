@@ -61,6 +61,7 @@ public final class VideoDetailFragment extends BaseScreenFragment {
         AppCompatImageView appCompatImageView =
                 (AppCompatImageView) view.findViewById(R.id.button_back_1);
         if (appCompatImageView != null) {
+            com.xx.blbl.ui.holder.VideoHeaderViewHolder.styleAction(appCompatImageView);
             appCompatImageView.setOnClickListener(
                     cell -> {
                         if (hostActivity() != null) hostActivity().onBackPressed();

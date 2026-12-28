@@ -91,7 +91,7 @@ public abstract class PagedListFragment<MODEL> extends BaseScreenFragment {
                         @Override
                         public void onScrolled(RecyclerView recycler, int dx, int dy) {
                             LinearLayoutManager layout = PagedListFragment.this.listLayout;
-                            if (layout == null) return;
+                            if (layout == null || !allowPrefetch(dy)) return;
                             PagedListFragment.this.visibleItemCount = layout.getItemCount();
                             int lastVisible = layout.findLastVisibleItemPosition();
                             if (PagedListFragment.this.loadingPage
@@ -104,6 +104,8 @@ public abstract class PagedListFragment<MODEL> extends BaseScreenFragment {
         }
         refresh();
     }
+
+    protected boolean allowPrefetch(int dy) { return true; }
 
     public abstract PagedListAdapter createAdapter();
 

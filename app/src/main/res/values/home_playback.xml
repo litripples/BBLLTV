@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_exit_again">再按一次返回键退出播放</string>
+    <string name="keep_home_content">启动时保留上次首页</string>
+    <string name="keep_home_content_description">启动时优先回到上次浏览的首页栏目，保留推荐、热门、番剧和影视的内容与焦点。再次选择当前栏目或按菜单键可刷新。关闭后清除保留记录。</string>
+    <string name="home_load_failed">加载失败，已保留原有内容</string>
+</resources>

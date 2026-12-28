@@ -145,6 +145,8 @@ public final class VideoGridAdapter extends PagedListAdapter {
         }
     }
 
+    public List<?> homeItems() { return updates.pendingItems(); }
+
     @Override public void appendItems(List values) {
         if (e == 0) updates.append(values); else super.appendItems(values);
     }

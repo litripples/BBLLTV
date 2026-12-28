@@ -11,7 +11,6 @@ import com.xx.blbl.network.response.BaseResponse;
 import com.xx.blbl.network.response.GetLaneWrapper;
 import com.xx.blbl.ui.adapter.PagedListAdapter;
 import com.xx.blbl.ui.adapter.SeriesLaneAdapter;
-import com.xx.blbl.ui.screen.PagedListFragment;
 import com.xx.blbl.ui.screen.ScreenResult;
 
 import kotlin.Lazy;
@@ -20,7 +19,7 @@ import kotlin.LazyKt;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class SeriesLanesFragment extends PagedListFragment<LaneInfoModel> {
+public final class SeriesLanesFragment extends HomeFeedFragment<LaneInfoModel> {
     public SeriesLaneAdapter O0;
     public final Lazy<NetworkManager> f9605P0 = LazyKt.lazy(AppController::network);
     public final int f9606Q0 = 20;
@@ -34,7 +33,7 @@ public final class SeriesLanesFragment extends PagedListFragment<LaneInfoModel> 
 
     @Override
     public void renderCachedData(Object value) {
-        if (value instanceof List && O0 != null) O0.replaceItems((List) value);
+        if (value instanceof List && O0 != null && O0.items.isEmpty()) O0.replaceItems((List) value);
     }
 
     @Override
@@ -48,53 +47,55 @@ public final class SeriesLanesFragment extends PagedListFragment<LaneInfoModel> 
     }
 
     @Override
-    public void loadPage(int page) {
-        if (page == 1) {
-            f9607R0 = 0;
-            loadCachedData();
-        }
+    void requestPage(int page) {
+        final int request = beginPageRequest(page);
+        if (page == 1 && !keepContent()) loadCachedData();
         this.loadingPage = true;
         f9605P0.getValue()
                 .getLane(
                         f9608S0,
                         page == 1 ? 0 : 1,
-                        f9607R0,
+                        page == 1 ? 0 : f9607R0,
                         ScreenResult.bind(
                                 this,
                                 (BaseResponse<GetLaneWrapper> response) -> {
+                                    if (!isCurrentPageRequest(request)) return;
                                     setLoading(false);
                                     this.loadingPage = false;
-                                    if (response != null && response.getData() != null)
-                                        f9607R0 = response.getData().getNext_cursor();
-                                    if (f9608S0 == 1) loadTimeline();
                                     GetLaneWrapper data =
                                             response == null ? null : response.getData();
                                     List<LaneInfoModel> modules =
                                             data == null ? null : data.getModules();
-                                    if (modules == null || modules.isEmpty()) {
-                                        setHasMore(false);
+                                    if (modules == null) {
+                                        pageFailed(null);
                                         return;
                                     }
                                     ArrayList<LaneInfoModel> valid = new ArrayList<>();
                                     for (LaneInfoModel module : modules)
                                         if (module.getItems() != null
                                                 && !module.getItems().isEmpty()) valid.add(module);
+                                    if (valid.isEmpty()) {
+                                        emptyPage(page);
+                                        return;
+                                    }
+                                    f9607R0 = data.getNext_cursor();
                                     showContent();
                                     if (page == 1) {
                                         setHasMore(true);
+                                        O0.resetPositionOnNextUpdate();
                                         O0.replaceItems(valid);
-                                        cacheData(valid);
+                                        if (!keepContent()) cacheData(valid);
                                     } else O0.appendItems(valid);
                                     if (modules.size() < f9606Q0) setHasMore(false);
+                                    rememberPage(page);
+                                    if (page == 1 && f9608S0 == 1) loadTimeline(request);
                                 },
                                 error -> {
-                                    this.loadingPage = false;
-                                    if (page == 1) showNetworkError();
-                                    setLoading(false);
+                                    if (isCurrentPageRequest(request)) pageFailed(error);
                                 }));
     }
 
-    private void loadTimeline() {
+    private void loadTimeline(int request) {
         f9605P0.getValue()
                 .getSeriesTimeLine(
                         ScreenResult.bind(
@@ -133,22 +134,18 @@ public final class SeriesLanesFragment extends PagedListFragment<LaneInfoModel> 
                                     timeline.addAll(days);
                                     LaneInfoModel lane = new LaneInfoModel();
                                     lane.setTimelineDay(timeline);
-                                    if (O0.items.size() >= 1) {
+                                    if (isCurrentPageRequest(request) && O0.items.size() >= 1) {
                                         O0.items.add(1, lane);
                                         O0.notifyItemInserted(1);
+                                        timelineInserted();
                                     }
                                 },
                                 error -> {}));
     }
 
-    @Override
-    public void onMessageEvent(String event) {
-        if (isHidden()) return;
-        if ("clickTab0".equals(event)
-                || ("clickTopTab2".equals(event) && f9608S0 == 1)
-                || ("clickTopTab3".equals(event) && f9608S0 == 2)) refresh();
-        else if ("backPressed".equals(event)) scrollToTop();
-    }
+    @Override int homeTab() { return f9608S0 == 1 ? 2 : 3; }
+    @Override long cursor() { return f9607R0; }
+    @Override void restoreCursor(long value) { f9607R0 = value; }
 
     @Override
     public void initializeScreen(Bundle state) {

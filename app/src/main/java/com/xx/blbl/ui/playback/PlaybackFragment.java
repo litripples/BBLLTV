@@ -77,6 +77,14 @@ public final class PlaybackFragment extends Fragment
     public InteractionVideoHandleView f9693F0;
     public DebugTextViewHelper f9696I0;
     public boolean f9697K0;
+    private final PlaybackExitGuard exitGuard = new PlaybackExitGuard();
+    private Toast exitHint;
+
+    public void cancelExitHint() {
+        exitGuard.reset();
+        if (exitHint != null) exitHint.cancel();
+        exitHint = null;
+    }
     public MyPlayerView playerView;
     public ExoPlayer player;
     public TextClock f9701t0;
@@ -570,19 +578,31 @@ public final class PlaybackFragment extends Fragment
     }
 
     public boolean b0() {
-        if (f9697K0) {
-            a0();
-            return false;
+        // Explicit exit, end of playlist and verification cancellation already made
+        // the exit decision. Only a physical/system Back on the video needs confirmation.
+        if (!f9697K0) {
+            if (playerView != null && playerView.dismissSettingsOnBack()) {
+                cancelExitHint();
+                return true;
+            }
+            if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) {
+                cancelExitHint();
+                l0(false);
+                return true;
+            }
+            if (playerView != null && playerView.isControllerFullyVisible()) {
+                cancelExitHint();
+                playerView.hideController();
+                return true;
+            }
+            if (getContext() != null && !exitGuard.press(android.os.SystemClock.elapsedRealtime())) {
+                if (exitHint != null) exitHint.cancel();
+                exitHint = Toast.makeText(requireContext(), R.string.playback_exit_again, Toast.LENGTH_SHORT);
+                exitHint.show();
+                return true;
+            }
         }
-        if (this.playerView != null && this.playerView.dismissSettingsOnBack()) return true;
-        if (f9705x0 != null && f9705x0.getVisibility() == View.VISIBLE) {
-            l0(false);
-            return true;
-        }
-        if (this.playerView != null && this.playerView.isControllerFullyVisible()) {
-            this.playerView.hideController();
-            return true;
-        }
+        cancelExitHint();
         a0();
         return false;
     }
@@ -1200,6 +1220,12 @@ public final class PlaybackFragment extends Fragment
     }
 
     @Override
+    public void onPause() {
+        cancelExitHint();
+        super.onPause();
+    }
+
+    @Override
     public void onStop() {
         started = false;
         dismissPlaybackVerification();
@@ -1220,7 +1246,10 @@ public final class PlaybackFragment extends Fragment
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
-        if (hidden) closeLiveChat();
+        if (hidden) {
+            cancelExitHint();
+            closeLiveChat();
+        }
         if (this.player != null) {
             if (hidden) {
                 resumeWhenShown = this.player.getPlayWhenReady();

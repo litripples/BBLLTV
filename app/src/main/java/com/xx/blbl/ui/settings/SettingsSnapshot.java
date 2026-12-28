@@ -66,6 +66,7 @@ final class SettingsSnapshot {
                 view.getResources().getStringArray(R.array.themes),
                 prefs.getInt("theme", 1));
         set(page.f9549R0, 6, bool(prefs.getBoolean("fullscreenEnable", true)));
+        set(page.f9549R0, 7, bool(com.xx.blbl.ui.home.HomeFeedStore.enabled()));
         for (VideoQuality item : VideoQuality.values())
             if (item.getCode() == prefs.getInt("defaultResolution", 80))
                 set(page.f9550S0, 0, item.getShowName());

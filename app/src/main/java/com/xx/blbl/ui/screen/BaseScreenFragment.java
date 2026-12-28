@@ -110,7 +110,7 @@ public abstract class BaseScreenFragment extends Fragment implements ScreenEvent
         if (isAttachedToHost()) showStatus(R.mipmap.net_error, getString(R.string.net_error));
     }
 
-    public final void showError(String error) {
+    public void showError(String error) {
         if (isAttachedToHost()) showStatus(R.mipmap.net_error, error == null ? "" : error);
     }
 

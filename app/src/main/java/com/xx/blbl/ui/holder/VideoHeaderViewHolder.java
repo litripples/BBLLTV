@@ -58,6 +58,7 @@ public final class VideoHeaderViewHolder extends RecyclerView.ViewHolder
         View[] actions = {f601y, f602z, f586G, f587H, f588I};
         String[] tags = {"playVideo", "like", "coin", "favorite", "uploader"};
         for (int n = 0; n < actions.length; n++) {
+            styleAction(actions[n]);
             actions[n].setTag(tags[n]);
             actions[n].setOnClickListener(this);
             if (focus != null)
@@ -75,6 +76,17 @@ public final class VideoHeaderViewHolder extends RecyclerView.ViewHolder
                             v.getContext(), f589J, !M, new VideoCollectionCallback(this, 1));
                     return true;
                 });
+    }
+
+    public static void styleAction(View action) {
+        // The selector owns all interaction states, including the TV focus ring.
+        action.setStateListAnimator(null);
+        action.setElevation(0f);
+        action.setTranslationZ(0f);
+        if (android.os.Build.VERSION.SDK_INT >= 26) action.setDefaultFocusHighlightEnabled(false);
+        if (action.getContext().getSharedPreferences("BLBL", 0).getInt("theme", 1) == 3) {
+            action.setBackgroundResource(R.drawable.detail_action_classic);
+        }
     }
 
     public NetworkManager network() {

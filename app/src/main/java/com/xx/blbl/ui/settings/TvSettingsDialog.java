@@ -59,6 +59,11 @@ public final class TvSettingsDialog extends AppCompatDialog {
         panel.setBackground(background);
         TextView title = text(config.title, 34, Color.rgb(242, 244, 250));
         panel.addView(title, new LinearLayout.LayoutParams(-1, 58));
+        if (config.message != null) {
+            TextView message = text(config.message, 26, Color.rgb(184, 195, 213));
+            message.setPadding(0, 12, 0, 24);
+            panel.addView(message, new LinearLayout.LayoutParams(-1, -2));
+        }
         if (config.items != null) {
             panel.addView(text("方向键选择 · 确认保存 · 返回取消", 22, Color.rgb(160, 174, 196)),
                     new LinearLayout.LayoutParams(-1, 42));
@@ -75,10 +80,6 @@ public final class TvSettingsDialog extends AppCompatDialog {
             int available = getContext().getResources().getDisplayMetrics().heightPixels - 240;
             panel.addView(choices, new LinearLayout.LayoutParams(-1,
                     Math.min(Math.min(540, available), config.items.length * 82)));
-        } else if (config.message != null) {
-            TextView message = text(config.message, 26, Color.rgb(184, 195, 213));
-            message.setPadding(0, 12, 0, 24);
-            panel.addView(message, new LinearLayout.LayoutParams(-1, -2));
         }
         TextView close = text(config.positiveText == null ? "返回" : config.positiveText,
                 26, Color.rgb(222, 213, 250));

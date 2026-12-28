@@ -33,13 +33,13 @@ import java.util.Map;
 final class CommentCard extends RecyclerView.ViewHolder {
     private final ImageView avatar;
     private final TextView name, time, badge, message, info;
-    private final ImageView thumbnail;
     private final GridLayout images;
     private final List<CustomTarget<Bitmap>> emotes = new ArrayList<>();
-    private final boolean thread;
+    private final boolean preview, thread;
 
     CommentCard(ViewGroup parent, boolean preview, boolean thread) {
         super(LayoutInflater.from(parent.getContext()).inflate(R.layout.cell_video_comment, parent, false));
+        this.preview = preview;
         this.thread = thread;
         avatar = itemView.findViewById(R.id.image_avatar);
         name = itemView.findViewById(R.id.text_name);
@@ -47,11 +47,9 @@ final class CommentCard extends RecyclerView.ViewHolder {
         badge = itemView.findViewById(R.id.comment_badge);
         message = itemView.findViewById(R.id.comment_text);
         info = itemView.findViewById(R.id.comment_info);
-        thumbnail = itemView.findViewById(R.id.comment_thumbnail);
         images = itemView.findViewById(R.id.comment_images);
         if (preview) {
             itemView.getLayoutParams().width = px(R.dimen.px560);
-            message.setMinHeight(px(R.dimen.px100));
         }
         if (thread) {
             message.setEllipsize(null);
@@ -87,7 +85,7 @@ final class CommentCard extends RecyclerView.ViewHolder {
         String text = comment.content == null ? null : comment.content.message;
         if (TextUtils.isEmpty(text)) {
             message.setText(pictures.isEmpty() ? itemView.getResources().getString(R.string.comments_removed)
-                    : thread ? "" : itemView.getResources().getString(R.string.comments_pictures, pictures.size()));
+                    : "");
         } else {
             message.setText(text, TextView.BufferType.SPANNABLE);
             renderEmotes((Spannable) message.getText(), comment.content.emote);
@@ -100,27 +98,29 @@ final class CommentCard extends RecyclerView.ViewHolder {
                     DisplayFormat.f(comment.replyCount())));
         }
         if (!pictures.isEmpty()) {
-            if (thread) {
-                images.setVisibility(View.VISIBLE);
-                int available = itemView.getResources().getDisplayMetrics().widthPixels / 2
-                        - px(R.dimen.px160);
-                int side = Math.min(px(pictures.size() == 1 ? R.dimen.px320 : R.dimen.px190),
-                        Math.max(1, available / Math.min(3, pictures.size())));
-                for (String url : pictures) {
-                    ImageView image = new ImageView(itemView.getContext());
-                    GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-                    params.width = params.height = side;
-                    params.setMargins(0, px(R.dimen.px10), px(R.dimen.px10), 0);
-                    images.addView(image, params);
-                    loadPicture(url, image);
-                }
-                meta.add(itemView.getResources().getString(R.string.comments_view_pictures));
-            } else {
-                thumbnail.setVisibility(View.VISIBLE);
-                loadPicture(pictures.get(0), thumbnail);
-                if (pictures.size() > 1) meta.add(itemView.getResources().getString(
-                        R.string.comments_pictures, pictures.size()));
+            // Horizontal previews stay compact. All photos remain accessible in the thread.
+            int count = preview ? Math.min(3, pictures.size()) : pictures.size();
+            int columns = Math.min(3, count);
+            int width = itemView.getResources().getDisplayMetrics().widthPixels;
+            int available = preview ? px(R.dimen.px560) - 2 * px(R.dimen.px22)
+                    : (thread ? width / 2 : width) - px(R.dimen.px160);
+            int gap = px(R.dimen.px10);
+            int maxSide = preview ? px(R.dimen.px120)
+                    : px(count == 1 ? R.dimen.px320 : R.dimen.px190);
+            int side = Math.min(maxSide, Math.max(1, (available - (columns - 1) * gap) / columns));
+            images.setVisibility(View.VISIBLE);
+            for (int i = 0; i < count; i++) {
+                ImageView image = new ImageView(itemView.getContext());
+                image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+                params.width = params.height = side;
+                params.setMargins(i % 3 == 0 ? 0 : gap, gap, 0, 0);
+                images.addView(image, params);
+                loadPicture(pictures.get(i), image);
             }
+            if (thread) meta.add(itemView.getResources().getString(R.string.comments_view_pictures));
+            else if (pictures.size() > 1) meta.add(itemView.getResources().getString(
+                    R.string.comments_pictures, pictures.size()));
         }
         info.setText(TextUtils.join("　·　", meta));
     }
@@ -165,8 +165,6 @@ final class CommentCard extends RecyclerView.ViewHolder {
         for (CustomTarget<Bitmap> target : emotes) Glide.with(message).clear(target);
         emotes.clear();
         Glide.with(avatar).clear(avatar);
-        Glide.with(thumbnail).clear(thumbnail);
-        thumbnail.setVisibility(View.GONE);
         for (int i = 0; i < images.getChildCount(); i++) {
             Glide.with(images).clear((ImageView) images.getChildAt(i));
         }

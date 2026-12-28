@@ -30,6 +30,8 @@ import com.xx.blbl.network.response.FavoriteFoldersWrapper;
 import com.xx.blbl.platform.CacheMaintenance;
 import com.xx.blbl.state.AppState;
 import com.xx.blbl.ui.dialog.AccountDialog;
+import com.xx.blbl.ui.home.HomeFeedStore;
+import com.xx.blbl.ui.playback.PlaybackFragment;
 import com.xx.blbl.ui.screen.ScreenEvents;
 import com.xx.blbl.ui.view.TabBarView;
 
@@ -135,6 +137,7 @@ public final class MainActivity extends FragmentActivity implements ScreenEvents
         }
         int selected;
         if (state != null) selected = state.getInt("recovery_selected_tab", 0);
+        else if (HomeFeedStore.savedTab() >= 0) selected = 0;
         else {
             int page = preferences().getInt("defaultStartPage", 1);
             selected = page == 2 ? 1 : page == 3 ? 2 : page >= 4 && page < 9 ? 4 : 0;
@@ -198,6 +201,22 @@ public final class MainActivity extends FragmentActivity implements ScreenEvents
             insets.setSystemBarsBehavior(
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                && event.getKeyCode() != KeyEvent.KEYCODE_BACK) {
+            if (fragments().getBackStackEntryCount() > 0) {
+                for (Fragment screen : fragments().getFragments())
+                    if (screen instanceof PlaybackFragment && screen.isVisible())
+                        ((PlaybackFragment) screen).cancelExitHint();
+            } else if (selectedTab == 0 && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN
+                    && HomeFeedStore.enabled()) {
+                ScreenEvents.post("homeDown");
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

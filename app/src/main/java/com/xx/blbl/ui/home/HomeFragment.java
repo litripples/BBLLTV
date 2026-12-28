@@ -6,7 +6,6 @@ import androidx.fragment.app.FragmentManager;
 import androidx.viewpager.widget.ViewPager;
 
 import com.google.android.material.tabs.TabLayout;
-import com.xx.blbl.AppController;
 import com.xx.blbl.R;
 import com.xx.blbl.model.CategoryModel;
 import com.xx.blbl.ui.navigation.TabPagerAdapter;
@@ -19,7 +18,6 @@ public final class HomeFragment extends TabScreenFragment
     public TabLayout f9661G0;
     public ViewPager f9662H0;
     public TabPagerAdapter f9663I0;
-    public final int J0 = -1;
 
     @Override
     public final int layoutResource() {
@@ -42,7 +40,6 @@ public final class HomeFragment extends TabScreenFragment
             viewPager.setAdapter(aVar);
         }
         ViewPager viewPager2 = this.f9662H0;
-        int i4 = 1;
         if (viewPager2 != null) {
             viewPager2.setOffscreenPageLimit(1);
         }
@@ -70,25 +67,12 @@ public final class HomeFragment extends TabScreenFragment
             arrayList2.addAll(arrayList);
             aVar2.refreshPages();
         }
-        try {
-            if (AppController.f9455a
-                            .application()
-                            .getSharedPreferences("BLBL", 0)
-                            .getInt("defaultStartPage", 1)
-                    == 0) {
-                i4 = 0;
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        int i7 = this.J0;
-        if (i7 != -1) {
-            i4 = i7;
-        }
-        ViewPager viewPager3 = this.f9662H0;
-        if (viewPager3 != null) {
-            viewPager3.setCurrentItem(i4);
-        }
+        android.content.SharedPreferences prefs = requireContext().getSharedPreferences("BLBL", 0);
+        int defaultPage = prefs.getInt("defaultStartPage", 1);
+        int initial = defaultPage == 0 ? 0 : 1;
+        int saved = HomeFeedStore.savedTab();
+        if (saved >= 0) initial = saved;
+        f9662H0.setCurrentItem(initial, false);
         TabLayout tabLayout2 = this.f9661G0;
         if (tabLayout2 != null) {
             tabLayout2.addOnTabSelectedListener(new HomeTabListener(0));

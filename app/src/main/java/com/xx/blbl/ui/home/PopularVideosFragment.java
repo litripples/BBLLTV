@@ -1,7 +1,5 @@
 package com.xx.blbl.ui.home;
 
-import android.widget.Toast;
-
 import com.xx.blbl.AppController;
 import com.xx.blbl.model.video.VideoModel;
 import com.xx.blbl.network.NetworkManager;
@@ -9,7 +7,6 @@ import com.xx.blbl.network.response.BaseResponse;
 import com.xx.blbl.network.response.ListDataModel;
 import com.xx.blbl.ui.adapter.PagedListAdapter;
 import com.xx.blbl.ui.adapter.VideoGridAdapter;
-import com.xx.blbl.ui.screen.PagedListFragment;
 import com.xx.blbl.ui.screen.ScreenResult;
 
 import kotlin.Lazy;
@@ -18,7 +15,7 @@ import kotlin.LazyKt;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class PopularVideosFragment extends PagedListFragment<VideoModel> {
+public final class PopularVideosFragment extends HomeFeedFragment<VideoModel> {
     public VideoGridAdapter O0;
     public final Lazy<NetworkManager> f9603P0 = LazyKt.lazy(AppController::network);
     public final int f9604Q0 = 24;
@@ -48,9 +45,9 @@ public final class PopularVideosFragment extends PagedListFragment<VideoModel> {
     }
 
     @Override
-    public void loadPage(int page) {
+    void requestPage(int page) {
         final int request = beginPageRequest(page);
-        if (page == 1) loadCachedData();
+        if (page == 1 && !keepContent()) loadCachedData();
         this.loadingPage = true;
         f9603P0.getValue()
                 .getHotVideos(
@@ -66,49 +63,29 @@ public final class PopularVideosFragment extends PagedListFragment<VideoModel> {
                                             response == null ? null : response.getData();
                                     ArrayList<VideoModel> items =
                                             data == null ? null : data.getList();
-                                    if (items == null) return;
+                                    if (items == null) {
+                                        pageFailed(null);
+                                        return;
+                                    }
                                     if (page == 1) receivedNetworkContent = true;
                                     if (items.isEmpty()) {
-                                        if (page == 1) {
-                                            O0.replaceItems(java.util.Collections.emptyList());
-                                            setHasMore(false);
-                                            showEmptyState();
-                                        }
-                                        else setHasMore(false);
+                                        emptyPage(page);
                                         return;
                                     }
                                     showContent();
                                     if (page == 1) {
+                                        O0.resetPositionOnNextUpdate();
                                         O0.replaceItems(items);
                                         setHasMore(true);
-                                        cacheData(items);
-
+                                        if (!keepContent()) cacheData(items);
                                     } else O0.appendItems(items);
                                     if (items.size() < f9604Q0) setHasMore(false);
+                                    rememberPage(page);
                                 },
                                 error -> {
-                                    if (!isCurrentPageRequest(request)) return;
-                                    this.loadingPage = false;
-                                    if (page == 1 && O0.items.isEmpty()) showNetworkError();
-                                    setLoading(false);
-                                    if (getContext() != null)
-                                        Toast.makeText(
-                                                        requireContext(),
-                                                        String.valueOf(
-                                                                error == null
-                                                                        ? null
-                                                                        : error.getMessage()),
-                                                        Toast.LENGTH_SHORT)
-                                                .show();
+                                    if (isCurrentPageRequest(request)) pageFailed(error);
                                 }));
     }
 
-    @Override
-    public void onMessageEvent(String event) {
-        if (isHidden()) return;
-        if ("clickTab0".equals(event)
-                || "clickTopTab1".equals(event)
-                || "keyMenuPress".equals(event)) refreshFromTop();
-        else if ("backPressed".equals(event)) scrollToTop();
-    }
+    @Override int homeTab() { return 1; }
 }

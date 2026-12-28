@@ -772,6 +772,7 @@ public final class ScreenContentAdapter extends Adapter {
                                     textView.setPadding(20, 10, 20, 10);
                                 }
                                 textView.setBackgroundResource(R.drawable.button_common);
+                                VideoHeaderViewHolder.styleAction(textView);
                                 textView.setOnClickListener(new SharedClickListener(tagModel, i8));
                                 flexboxLayout.addView(textView);
                             }

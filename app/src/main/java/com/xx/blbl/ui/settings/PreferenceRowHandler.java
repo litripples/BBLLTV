@@ -106,6 +106,17 @@ public final class PreferenceRowHandler implements ItemClickCallback {
                             kVar6.setItems(strArr2, new PreferenceChoiceHandler(kVar, strArr2, 4));
                             kVar6.show();
                             break;
+                        case 7:
+                            String[] choices = {"开", "关"};
+                            new TvSettingsDialog.Builder(view.getContext(), view)
+                                    .setTitle(R.string.keep_home_content)
+                                    .setMessage(view.getContext().getString(R.string.keep_home_content_description))
+                                    .setItems(choices, (dialog, choice) -> {
+                                        com.xx.blbl.ui.home.HomeFeedStore.setEnabled(choice == 0);
+                                        SettingsFragment.j0(kVar, 0, 7, choices[choice]);
+                                        dialog.dismiss();
+                                    }).show();
+                            break;
                     }
                 }
                 break;
