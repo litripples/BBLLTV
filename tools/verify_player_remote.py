@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--home-ux', action='store_true', help='Check home focus, per-account local history, and real resume playback using the existing login; viewing history may update')
     parser.add_argument('--rankings',action='store_true',help='Check five ranking APIs and rendered category grids')
     parser.add_argument('--home-navigation',action='store_true',help='Check deep home Back, fresh catalog origin, detail return and sort reset')
+    parser.add_argument('--sidebar-navigation',action='store_true',help='Check sidebar layout, D-pad focus order and opening settings after first-run setup')
     parser.add_argument('--home-navigation-case',choices=['all','home','catalog'],default='all')
     parser.add_argument('--observe-navigation',action='store_true',help='Record old-build navigation failures without claiming a passing regression; requires --home-navigation')
     parser.add_argument('--entry-routes',action='store_true',help='Click real search/dynamic videos and live area room cards, including pagination and Back')
@@ -37,6 +38,8 @@ def main():
     bt=sdk/'build-tools/36.0.0';android=sdk/'platforms/android-36/android.jar'
     adb=str(sdk/'platform-tools/adb')
     def run(command,**kwargs):
+        if os.name=='nt' and command[0] in (bt/'d8',bt/'apksigner'):
+            command=[command[0].with_suffix('.bat'),*command[1:]]
         result=subprocess.run(list(map(str,command)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**kwargs)
         output=result.stdout.decode(errors='replace')
         if result.returncode:raise RuntimeError(output)
@@ -53,8 +56,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix='bbll-player-probe-') as temp:
         work=pathlib.Path(temp);(work/'assets').mkdir();(work/'classes').mkdir()
         probe_class='HomeNavigationProbe' if args.home_navigation else 'EntryRoutesProbe' if args.entry_routes else 'RefreshNavigationProbe' if args.refresh_navigation else 'HomeUxProbe' if args.home_ux else 'PgcDiagnosticProbe' if args.pgc_diagnostic else ('ExtendedPlaybackProbe' if args.extended else ('RankingProbe' if args.rankings else ('RealPlaybackProbe' if args.real_media else 'PlaybackRemoteProbe')))
+        if args.sidebar_navigation:probe_class='SidebarNavigationProbe'
         source=work/(probe_class+'.java');shutil.copy2(ROOT/('tools/tests/'+probe_class+'.java'),source)
-        if not (args.refresh_navigation or args.home_ux or args.real_media or args.rankings or args.extended or args.pgc_diagnostic or args.entry_routes or args.home_navigation):run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=640x360:rate=24','-t','20','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',work/'assets/sample.mp4'])
+        if probe_class=='PlaybackRemoteProbe':run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=640x360:rate=24','-t','20','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',work/'assets/sample.mp4'])
         manifest=work/'AndroidManifest.xml';manifest.write_text(f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{PROBE}"><uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35"/><application android:label="BBLL Playback Probe"/><instrumentation android:name=".{probe_class}" android:targetPackage="{PACKAGE}"/></manifest>')
         classpath=[android]
         if args.refresh_navigation:
@@ -100,7 +104,9 @@ def main():
         if args.observe_navigation:instrument += ['-e','observe','true']
         if args.case:instrument += ['-e','case',args.case]
         output=run(instrument+[PROBE+'/.'+probe_class],timeout=600);print(output)
-        if args.home_navigation:
+        if args.sidebar_navigation:
+            passed='SIDEBAR_PASS' in output and 'FAIL' not in output
+        elif args.home_navigation:
             passed=('HOME_NAV_OBSERVATION_COMPLETE' if args.observe_navigation else 'HOME_NAV_PASS') in output and 'FAIL ' not in output
         elif args.entry_routes:
             passed='ENTRY_ROUTES_PASS' in output and 'FAIL' not in output

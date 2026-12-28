@@ -4,8 +4,10 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.appcompat.widget.AppCompatImageView;
 
@@ -18,7 +20,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Six recovered navigation tabs, with explicit navigation/account responsibilities. */
-public final class TabBarView extends FrameLayout implements View.OnClickListener {
+public final class TabBarView extends LinearLayout implements View.OnClickListener {
+    private static final int MAX_ROW_HEIGHT_PX = 104;
+    private int rowHeight = -1;
+
     public interface OnTabClick {
         void onTabSelected(int position);
     }
@@ -44,6 +49,9 @@ public final class TabBarView extends FrameLayout implements View.OnClickListene
 
     public TabBarView(Context context, AttributeSet attributes) {
         super(context, attributes);
+        setOrientation(VERTICAL);
+        setGravity(Gravity.CENTER_HORIZONTAL);
+        setPadding(0, 22, 0, 2);
         View.inflate(context, R.layout.view_tab_bar, this);
         context.getTheme().resolveAttribute(R.attr.tabBarSelected, selectedColor, true);
         context.getTheme().resolveAttribute(R.attr.tabBarNormal, normalColor, true);
@@ -66,6 +74,32 @@ public final class TabBarView extends FrameLayout implements View.OnClickListene
         avatar.setOnClickListener(this);
         a(0);
         c();
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        // Share the actual window height across the tabs, account and settings.
+        // Only the spacer between the two groups consumes any remaining height.
+        int available = MeasureSpec.getSize(heightMeasureSpec) - getPaddingTop() - getPaddingBottom();
+        int height = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
+                ? MAX_ROW_HEIGHT_PX
+                : Math.min(MAX_ROW_HEIGHT_PX, Math.max(0, available) / (tabs.size() + 2));
+        if (rowHeight != height) {
+            rowHeight = height;
+            int buttonHeight = Math.round(height * 0.65f);
+            int padding = Math.max(0, (buttonHeight - 32) / 2);
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                if (child instanceof AppCompatImageView) {
+                    child.getLayoutParams().height = buttonHeight;
+                    child.setPadding(18, padding, 18, padding);
+                } else if (child instanceof TextView) {
+                    child.getLayoutParams().height = height - buttonHeight;
+                    ((TextView) child).setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(21, height * 0.23f));
+                }
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
     /**
