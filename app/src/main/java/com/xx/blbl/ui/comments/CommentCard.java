@@ -55,7 +55,7 @@ final class CommentCard extends RecyclerView.ViewHolder {
             message.setEllipsize(null);
             itemView.setOnKeyListener(this::scrollLongComment);
         } else {
-            message.setMaxLines(preview ? 2 : 4);
+            itemView.getLayoutParams().height = px(R.dimen.comment_card_height);
         }
     }
 
@@ -82,6 +82,8 @@ final class CommentCard extends RecyclerView.ViewHolder {
         time.setText(comment.ctime > 0 ? DisplayFormat.g(comment.ctime) : "");
         badge.setVisibility(pinned ? View.VISIBLE : View.GONE);
 
+        // Reserve one thumbnail row on cards. The drawer always renders the full thread.
+        if (!thread) message.setMaxLines(pictures.isEmpty() ? 4 : 2);
         String text = comment.content == null ? null : comment.content.message;
         if (TextUtils.isEmpty(text)) {
             message.setText(pictures.isEmpty() ? itemView.getResources().getString(R.string.comments_removed)
@@ -100,13 +102,17 @@ final class CommentCard extends RecyclerView.ViewHolder {
         if (!pictures.isEmpty()) {
             // Horizontal previews stay compact. All photos remain accessible in the thread.
             int count = preview ? Math.min(3, pictures.size()) : pictures.size();
-            int columns = Math.min(3, count);
+            int columns = thread ? Math.min(3, count) : count;
+            images.setColumnCount(columns);
             int width = itemView.getResources().getDisplayMetrics().widthPixels;
-            int available = preview ? px(R.dimen.px560) - 2 * px(R.dimen.px22)
-                    : (thread ? width / 2 : width) - px(R.dimen.px160);
             int gap = px(R.dimen.px10);
-            int maxSide = preview ? px(R.dimen.px120)
-                    : px(count == 1 ? R.dimen.px320 : R.dimen.px190);
+            int padding = itemView.getPaddingLeft() + itemView.getPaddingRight();
+            int available;
+            if (preview) available = itemView.getLayoutParams().width - padding;
+            else if (thread) available = width / 2 - px(R.dimen.px160);
+            else available = width - 2 * (px(R.dimen.px122) + 2 * gap) - padding;
+            int maxSide = thread ? px(count == 1 ? R.dimen.px320 : R.dimen.px190)
+                    : px(R.dimen.px100);
             int side = Math.min(maxSide, Math.max(1, (available - (columns - 1) * gap) / columns));
             images.setVisibility(View.VISIBLE);
             for (int i = 0; i < count; i++) {
@@ -114,7 +120,7 @@ final class CommentCard extends RecyclerView.ViewHolder {
                 image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 GridLayout.LayoutParams params = new GridLayout.LayoutParams();
                 params.width = params.height = side;
-                params.setMargins(i % 3 == 0 ? 0 : gap, gap, 0, 0);
+                params.setMargins(i % columns == 0 ? 0 : gap, gap, 0, 0);
                 images.addView(image, params);
                 loadPicture(pictures.get(i), image);
             }

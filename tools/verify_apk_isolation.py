@@ -15,7 +15,7 @@ def main():
     args = parser.parse_args()
     start=time.time();work=pathlib.Path(tempfile.mkdtemp(prefix='bbll-source-only-'));project=work/'project';project.mkdir()
     selected=['README.md','.gitignore','build.gradle','settings.gradle','gradle.properties','gradlew','gradlew.bat','gradle/wrapper',
-      'docs','app/build.gradle','app/src','domain/build.gradle','domain/src','network/build.gradle','network/src',
+      'docs','app/build.gradle','app/version.txt','app/src','domain/build.gradle','domain/src','network/build.gradle','network/src',
       'vendor/asimplecache/build.gradle','vendor/asimplecache/src','vendor/asimplecache/LICENSE','vendor/asimplecache/provenance.json',
       'keys/README.txt','tools','dependencies.json']
     for name in selected:

@@ -1,13 +1,18 @@
 plugins { id 'com.android.application' }
 
 def standaloneApplicationId = providers.gradleProperty('validationApplicationId').getOrElse('com.damon.bblab.standalone')
-def standaloneVersionCode = providers.gradleProperty('validationVersionCode').map { Integer.parseInt(it) }.getOrElse(1)
 // Keep an existing local validation installation upgradeable without publishing its key.
 // A fresh checkout uses AGP's automatically generated per-machine debug keystore.
 def localValidationKeystore = rootProject.file('keys/reconstruction-debug.keystore')
 def signingPin = rootProject.file('signing.properties')
 def pythonCommand = providers.environmentVariable('BBLLTV_PYTHON')
         .getOrElse(File.separator == '\\' ? 'python' : 'python3')
+def versionScript = rootProject.file('tools/app_version.py')
+def revision = providers.exec {
+    commandLine pythonCommand, versionScript
+}.standardOutput.asText.get().trim().toInteger()
+def standaloneVersionCode = providers.gradleProperty('validationVersionCode')
+        .map { Integer.parseInt(it) }.getOrElse(revision)
 if (standaloneApplicationId == 'com.damon.bblab' && standaloneVersionCode < 128) {
     throw new GradleException('Validation package upgrades require -PvalidationVersionCode=128 or higher')
 }
@@ -20,7 +25,7 @@ android {
         minSdk = 21
         targetSdk = 35
         versionCode = standaloneVersionCode
-        versionName = '0.2.146'
+        versionName = "0.2.${revision}"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
@@ -80,6 +85,19 @@ androidComponents {
         variant.outputs.each { output ->
             output.outputFileName.set(output.versionName.map { name -> "BBLLTV_${name}.apk".toString() })
         }
+    }
+}
+
+// Only a successful package build records the pending revision for source exports.
+if (revision != file('version.txt').text.trim().toInteger()) {
+    tasks.register('recordAppRevision', Exec) {
+        commandLine pythonCommand, versionScript, '--record', revision.toString()
+    }
+    tasks.matching { it.name in ['assembleDebug', 'assembleBenchmark', 'assembleRelease'] }.configureEach {
+        dependsOn 'recordAppRevision'
+    }
+    tasks.named('recordAppRevision').configure {
+        mustRunAfter tasks.matching { it.name in ['packageDebug', 'packageBenchmark', 'packageRelease'] }
     }
 }
 

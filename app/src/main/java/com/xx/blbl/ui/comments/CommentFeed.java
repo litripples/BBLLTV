@@ -154,7 +154,7 @@ public final class CommentFeed extends RecyclerView.Adapter<RecyclerView.ViewHol
         int width = openMore == null ? ViewGroup.LayoutParams.MATCH_PARENT :
                 context.getResources().getDimensionPixelSize(type == MORE ? R.dimen.px280 : R.dimen.px560);
         int height = context.getResources().getDimensionPixelSize(
-                openMore == null ? R.dimen.px100 : R.dimen.px260);
+                openMore == null ? R.dimen.px100 : R.dimen.comment_card_height);
         RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(width, height);
         int gap = context.getResources().getDimensionPixelSize(R.dimen.px10);
         params.setMargins(gap, gap, gap, gap);

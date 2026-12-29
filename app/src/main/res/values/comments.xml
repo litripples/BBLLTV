@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <dimen name="comment_card_height">@dimen/px350</dimen>
     <string name="comments_title">视频评论</string>
     <string name="comments_title_with_video">视频评论　·　%1$s</string>
     <string name="comments_lane">热门评论</string>

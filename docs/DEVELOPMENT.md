@@ -20,6 +20,12 @@ python3 tools/run_gradle.py :app:assembleDebug
 
 脚本使用 Gradle 9.5.0，Windows 上使用项目自带的 Gradle Wrapper。首次构建需要网络下载公开依赖。默认包名为 `com.damon.bblab.standalone`。各构建类型的 APK 保存在 `app/build/outputs/apk/<构建类型>/BBLLTV_<versionName>.apk`。脚本可从同目录的 `output-metadata.json` 读取实际文件名。
 
+### 自动版本号
+
+每轮修改使用一个版本号。首次打包时，未提交的改动占用下一个版本，重复打包和提交后的干净构建沿用同一版本。默认的 `versionCode` 与 `0.2.x` 中的 `x` 一同递增。测试包仍可通过 `-PvalidationVersionCode` 单独指定版本码。
+
+成功执行 `assembleDebug`、`assembleBenchmark` 或 `assembleRelease` 后，将自动更新的 `app/version.txt` 随代码一起提交。完整 Git 仓库会沿第一父提交历史计入尚未打包的提交。没有 Git 历史的源码包使用文件中保存的版本。
+
 ### 本地签名与覆盖安装
 
 保留首次安装时的密钥、包名和不低于已安装版本的 `versionCode`。本地验证密钥放在 `keys/reconstruction-debug.keystore`，格式约定见 `keys/README.txt`。在项目根目录新建仅供本机使用的 `signing.properties`，设置 `certificateSha256` 为已安装版本签名证书的 SHA-256（小写十六进制，不含冒号）。可用 Android SDK 的 `apksigner verify --print-certs` 检查原 APK。
@@ -102,7 +108,7 @@ python3 tools/verify_player_remote.py --device emulator-5566 --home-ux
 
 ```sh
 python3 tools/run_gradle.py :app:assembleBenchmark -PvalidationApplicationId=com.damon.bblab -PvalidationVersionCode=144
-python3 tools/profile_tv_performance.py --device 电视地址:5555 --apk app/build/outputs/apk/benchmark/BBLLTV_0.2.146.apk --out app/build/performance
+python3 tools/profile_tv_performance.py --device 电视地址:5555 --apk app/build/outputs/apk/benchmark/BBLLTV_*.apk --out app/build/performance
 python3 tools/verify_settings_tv.py --device 电视地址:5555
 python3 tools/verify_apk_isolation.py --version-code 144 --variant benchmark
 ```
