@@ -137,8 +137,8 @@ public final class MainActivity extends FragmentActivity implements ScreenEvents
         }
         int selected;
         if (state != null) selected = state.getInt("recovery_selected_tab", 0);
-        else if (HomeFeedStore.savedTab() >= 0) selected = 0;
         else {
+            // Only HomeFragment restores the last home subtab, after choosing the start page.
             int page = preferences().getInt("defaultStartPage", 1);
             selected = page == 2 ? 1 : page == 3 ? 2 : page >= 4 && page < 9 ? 4 : 0;
         }
