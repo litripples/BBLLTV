@@ -27,3 +27,14 @@ keys/*
 .DS_Store
 __pycache__/
 *.pyc
+
+# Local-only settings and scratch files
+.env
+.env.*
+!.env.example
+!.env.sample
+/tmp/
+Thumbs.db
+~$*
+/AGENTS.md
+/AGENTS.zh-CN.md
